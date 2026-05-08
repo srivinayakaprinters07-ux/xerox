@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sri Vinayaka Printers</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <div class="splash-inner">
+    <div class="splash-logo-wrap">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" id="splashLogo"
+           onerror="this.style.display='none'; document.getElementById('splashInitial').style.display='flex'"/>
+      <div id="splashInitial" class="splash-initial" style="display:none">SVP</div>
+    </div>
+    <h1 class="splash-title">Sri Vinayaka Printers</h1>
+    <p class="splash-sub">Payment Management System</p>
+    <div class="splash-loader"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" class="header-logo"
+           onerror="this.style.display='none'"/>
+      <div>
+        <div class="header-title">Sri Vinayaka Printers</div>
+        <div class="header-sub">Payments</div>
+      </div>
+    </div>
+    <div class="header-stats" id="headerStats">
+      <div class="stat-pill"><span id="statTotal">0</span><label>Customers</label></div>
+      <div class="stat-pill pending"><span id="statPending">₹0</span><label>Pending</label></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ADD CUSTOMER CARD -->
+    <section class="card add-card">
+      <div class="card-label">New Entry</div>
+      <h2 class="card-title">Add Customer</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Customer Name <span class="req">*</span></label>
+          <input type="text" id="custName" placeholder="Enter full name" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <input type="tel" id="custPhone" placeholder="Optional"/>
+        </div>
+        <div class="field">
+          <label>Total Amount (₹) <span class="req">*</span></label>
+          <input type="number" id="custAmount" placeholder="0.00" min="0" step="0.01"/>
+        </div>
+        <div class="field btn-field">
+          <button class="btn btn-primary" onclick="addCustomer()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            Add Customer
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH BAR -->
+    <div class="search-bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search customers…" oninput="filterCustomers()"/>
+    </div>
+
+    <!-- CUSTOMERS TABLE -->
+    <section class="card table-card">
+      <div class="table-header">
+        <div class="card-label">Records</div>
+        <h2 class="card-title">All Customers</h2>
+        <button class="btn btn-ghost" onclick="loadCustomers()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.22-8.56"/><path d="M21 3v5h-5"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table id="custTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Total (₹)</th>
+              <th>Paid (₹)</th>
+              <th>Balance (₹)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="custBody">
+            <tr><td colspan="7" class="empty-row">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL: Payment / Charge -->
+<div id="actionModal" class="modal-overlay" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-label" id="modalLabel">Action</div>
+    <h3 class="modal-title" id="modalTitle">Make Payment</h3>
+    <div class="field">
+      <label>Amount (₹) <span class="req">*</span></label>
+      <input type="number" id="modalAmount" placeholder="0.00" min="0" step="0.01"/>
+    </div>
+    <div class="field">
+      <label>Note</label>
+      <input type="text" id="modalNote" placeholder="Optional note"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalBtn" onclick="submitModal()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Transaction History -->
+<div id="historyModal" class="modal-overlay" onclick="closeHistory()">
+  <div class="modal modal-wide" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeHistory()">✕</button>
+    <div class="modal-label">History</div>
+    <h3 class="modal-title" id="histTitle">Transactions</h3>
+    <div class="cust-summary" id="custSummary"></div>
+    <div class="txn-list" id="txnList"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
